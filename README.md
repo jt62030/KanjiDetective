@@ -1,4 +1,4 @@
-# Japanese Vocabulary Detective
+# Japanese Kanji Detective
 
 A static Japanese vocabulary quiz built with HTML, CSS and vanilla JavaScript.
 

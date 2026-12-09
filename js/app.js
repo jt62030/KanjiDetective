@@ -11,11 +11,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const storageKey = "vocabularyDetectiveProgress";
-const categoryNames = {
-  everyday: "Everyday", context: "Context clues", advanced: "Advanced",
-  idiom: "Idioms", confusable: "Similar words"
-};
+const storageKey = "kanjiDetectiveProgress";
 
 function loadProgress() {
   try {
@@ -40,11 +36,7 @@ function updateHeader() {
 
 function filteredWords() {
   const level = $("level-filter").value;
-  const category = $("category-filter").value;
-  let words = state.words.filter(word =>
-    (level === "all" || word.level === level) &&
-    (category === "all" || word.category === category)
-  );
+  let words = state.words.filter(word => level === "all" || word.level === level);
   if (state.reviewOnly) {
     const missed = new Set(progress.mistakes);
     words = words.filter(word => missed.has(word.id));
@@ -83,14 +75,15 @@ function renderQuestion() {
   $("next-button").hidden = true;
   $("skip-button").hidden = false;
   $("question-counter").textContent = `CASE ${String(state.index + 1).padStart(2, "0")}`;
-  $("question-category").textContent = categoryNames[word.category].toUpperCase();
   $("question-level").textContent = word.level;
   $("question-number").textContent = `${String(state.index + 1).padStart(2, "0")} / ${String(state.pool.length).padStart(2, "0")}`;
   $("target-word").textContent = word.word;
   $("target-reading").textContent = word.reading;
   $("sentence").textContent = word.sentence;
   $("choices").innerHTML = "";
-  word.choices.forEach((choice, index) => {
+  const useJapanese = $("japanese-answers").checked;
+  const displayedChoices = useJapanese ? word.choicesJa : word.choices;
+  displayedChoices.forEach((choice, index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "choice";
@@ -112,8 +105,7 @@ function selectChoice(index) {
 function checkAnswer() {
   if (state.selected === null || state.checked) return;
   const word = state.pool[state.index];
-  const selectedText = word.choices[state.selected];
-  const isCorrect = selectedText === word.answer;
+  const isCorrect = word.choices[state.selected] === word.answer;
   state.checked = true;
   state.sessionAnswered++;
   if (isCorrect) {
@@ -139,7 +131,9 @@ function checkAnswer() {
   const strong = document.createElement("strong");
   strong.textContent = title;
   const explanation = document.createElement("p");
-  explanation.textContent = `${word.word}（${word.reading}） — ${word.answer}. ${word.explanation}`;
+  const useJapanese = $("japanese-answers").checked;
+  const answerText = useJapanese ? word.answerJa : word.answer;
+  explanation.textContent = `${word.word}（${word.reading}） — ${answerText}. ${word.explanation}`;
   const examples = document.createElement("span");
   examples.className = "example";
   examples.textContent = `例：${word.examples[0]}`;
@@ -185,7 +179,6 @@ function renderMistakes() {
 
 function renderFinished() {
   $("question-counter").textContent = "CASEFILE COMPLETE";
-  $("question-category").textContent = "WELL DONE";
   $("question-level").textContent = "✓";
   $("target-word").textContent = "調査完了";
   $("target-reading").textContent = "ちょうさかんりょう";
@@ -221,7 +214,13 @@ $("check-button").addEventListener("click", checkAnswer);
 $("next-button").addEventListener("click", nextQuestion);
 $("skip-button").addEventListener("click", skipQuestion);
 $("level-filter").addEventListener("change", startSet);
-$("category-filter").addEventListener("change", startSet);
+$("japanese-answers").addEventListener("change", () => {
+  $("language-label").textContent = $("japanese-answers").checked ? "日本語" : "English";
+  // Keep the current question and selection, but refresh the displayed option text.
+  const selected = state.selected;
+  renderQuestion();
+  if (selected !== null) selectChoice(selected);
+});
 $("review-filter").addEventListener("click", () => {
   state.reviewOnly = !state.reviewOnly;
   startSet();

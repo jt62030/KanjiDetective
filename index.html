@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17251f">
-  <title>Vocabulary Detective | Japanese Learning</title>
+  <title>Kanji Detective | Japanese Learning</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,9 +13,9 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Vocabulary Detective home">
+      <a class="brand" href="#" aria-label="Kanji Detective home">
         <span class="brand-mark">探</span>
-        <span><strong>Vocabulary Detective</strong><small>Japanese, one clue at a time</small></span>
+        <span><strong>Kanji Detective</strong><small>Japanese, one clue at a time</small></span>
       </a>
       <div class="top-stats">
         <div class="stat-chip"><span class="stat-icon">✦</span><span id="header-streak">0</span><small>streak</small></div>
@@ -27,7 +27,7 @@
       <section class="intro">
         <div>
           <p class="eyebrow">THE DAILY LANGUAGE CASEFILE</p>
-          <h1>Become a <em>word detective.</em></h1>
+          <h1>Become a <em>kanji detective.</em></h1>
           <p class="intro-copy">Read the clues. Work out the meaning. Build a vocabulary that sticks.</p>
         </div>
         <div class="intro-stamp" aria-hidden="true"><span>日本語</span><strong>調査中</strong><small>CASE NO. 001</small></div>
@@ -42,15 +42,9 @@
             <option value="N1">JLPT N1</option>
           </select>
         </label>
-        <label>CATEGORY
-          <select id="category-filter">
-            <option value="all">All categories</option>
-            <option value="everyday">Everyday</option>
-            <option value="context">Context clues</option>
-            <option value="advanced">Advanced</option>
-            <option value="idiom">Idioms</option>
-            <option value="confusable">Similar words</option>
-          </select>
+        <label class="language-toggle" for="japanese-answers">
+          <span>ANSWER LANGUAGE</span>
+          <span class="toggle-control"><input id="japanese-answers" type="checkbox"><span class="toggle-track"></span><span id="language-label">English</span></span>
         </label>
         <button id="review-filter" class="button button-quiet" type="button" aria-pressed="false">↻ Review mistakes <span id="review-count" class="count-pill">0</span></button>
       </section>
@@ -59,7 +53,6 @@
         <div class="game-column">
           <div class="question-meta">
             <span id="question-counter">CASE 01</span>
-            <span id="question-category">EVERYDAY</span>
             <span id="question-level" class="level-pill">N3</span>
           </div>
           <article class="question-card panel">
@@ -109,7 +102,7 @@
         </aside>
       </section>
     </main>
-    <footer><span>Vocabulary Detective</span><span>Made for curious Japanese learners · <span id="total-words">0</span> words in the casefile</span></footer>
+    <footer><span>Kanji Detective</span><span>Made for curious Japanese learners · <span id="total-words">0</span> words in the casefile</span></footer>
   </div>
   <script src="js/app.js"></script>
 </body>
