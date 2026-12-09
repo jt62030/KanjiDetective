@@ -1,252 +1,29 @@
-const state = {
-  words: [],
-  pool: [],
-  index: 0,
-  selected: null,
-  checked: false,
-  reviewOnly: false,
-  sessionAnswered: 0,
-  sessionCorrect: 0,
-  sessionMistakes: []
-};
-
-const $ = (id) => document.getElementById(id);
-const storageKey = "kanjiDetectiveProgress";
-
-function loadProgress() {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey)) || { correct: 0, streak: 0, mistakes: [] };
-  } catch {
-    return { correct: 0, streak: 0, mistakes: [] };
-  }
-}
+const state = { words: [], pool: [], index: 0, selected: null, checked: false, reviewOnly: false, mode: "regular", sessionAnswered: 0, sessionCorrect: 0, sessionMistakes: [] };
+const $ = id => document.getElementById(id);
+const storageKey = "jiTanteiProgress";
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+function loadProgress() { const defaults = { correct:0, dailyStreak:0, lastDailyDate:null, dailyAttempts:[], mistakes:[] }; try { const current = localStorage.getItem(storageKey); if (current) return { ...defaults, ...JSON.parse(current) }; const legacy = JSON.parse(localStorage.getItem("kanjiDetectiveProgress") || "null"); if (legacy) return { ...defaults, correct:legacy.correct || 0, mistakes:legacy.mistakes || [] }; return defaults; } catch { return defaults; } }
 let progress = loadProgress();
-
-function saveProgress() {
-  localStorage.setItem(storageKey, JSON.stringify(progress));
-  updateHeader();
-  renderMistakes();
-}
-
-function updateHeader() {
-  $("header-streak").textContent = progress.streak || 0;
-  $("header-correct").textContent = progress.correct || 0;
-  $("review-count").textContent = progress.mistakes.length;
-}
-
-function filteredWords() {
-  const level = $("level-filter").value;
-  let words = state.words.filter(word => level === "all" || word.level === level);
-  if (state.reviewOnly) {
-    const missed = new Set(progress.mistakes);
-    words = words.filter(word => missed.has(word.id));
-  }
-  return words;
-}
-
-function startSet() {
-  state.pool = filteredWords();
-  state.index = 0;
-  state.selected = null;
-  state.checked = false;
-  state.sessionAnswered = 0;
-  state.sessionCorrect = 0;
-  state.sessionMistakes = [];
-  $("session-correct").textContent = "0";
-  $("session-answered").textContent = "0";
-  $("session-accuracy").textContent = "—";
-  $("accuracy-bar").style.width = "0%";
-  $("review-filter").setAttribute("aria-pressed", String(state.reviewOnly));
-  $("review-filter").classList.toggle("active", state.reviewOnly);
-  renderQuestion();
-}
-
-function renderQuestion() {
-  const word = state.pool[state.index];
-  if (!word) {
-    renderFinished();
-    return;
-  }
-  state.selected = null;
-  state.checked = false;
-  $("feedback").hidden = true;
-  $("check-button").hidden = false;
-  $("check-button").disabled = true;
-  $("next-button").hidden = true;
-  $("skip-button").hidden = false;
-  $("question-counter").textContent = `CASE ${String(state.index + 1).padStart(2, "0")}`;
-  $("question-level").textContent = word.level;
-  $("question-number").textContent = `${String(state.index + 1).padStart(2, "0")} / ${String(state.pool.length).padStart(2, "0")}`;
-  $("target-word").textContent = word.word;
-  $("target-reading").textContent = word.reading;
-  $("sentence").textContent = word.sentence;
-  $("choices").innerHTML = "";
-  const useJapanese = $("japanese-answers").checked;
-  const displayedChoices = useJapanese ? word.choicesJa : word.choices;
-  displayedChoices.forEach((choice, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "choice";
-    button.dataset.index = index;
-    button.innerHTML = `<span class="choice-key">${index + 1}</span><span></span>`;
-    button.querySelector("span:last-child").textContent = choice;
-    button.addEventListener("click", () => selectChoice(index));
-    $("choices").appendChild(button);
-  });
-}
-
-function selectChoice(index) {
-  if (state.checked) return;
-  state.selected = index;
-  [...$("choices").children].forEach((button, i) => button.classList.toggle("selected", i === index));
-  $("check-button").disabled = false;
-}
-
-function checkAnswer() {
-  if (state.selected === null || state.checked) return;
-  const word = state.pool[state.index];
-  const isCorrect = word.choices[state.selected] === word.answer;
-  state.checked = true;
-  state.sessionAnswered++;
-  if (isCorrect) {
-    state.sessionCorrect++;
-    progress.correct++;
-    progress.streak++;
-    progress.mistakes = progress.mistakes.filter(id => id !== word.id);
-  } else {
-    progress.streak = 0;
-    if (!progress.mistakes.includes(word.id)) progress.mistakes.push(word.id);
-    if (!state.sessionMistakes.includes(word.id)) state.sessionMistakes.push(word.id);
-  }
-  [...$("choices").children].forEach((button, i) => {
-    button.disabled = true;
-    if (word.choices[i] === word.answer) button.classList.add("correct");
-    else if (i === state.selected) button.classList.add("incorrect");
-  });
-  const feedback = $("feedback");
-  feedback.hidden = false;
-  feedback.className = `feedback${isCorrect ? "" : " wrong"}`;
-  const title = isCorrect ? "✓ Case solved!" : "Not quite — here's the clue.";
-  feedback.innerHTML = "";
-  const strong = document.createElement("strong");
-  strong.textContent = title;
-  const explanation = document.createElement("p");
-  const useJapanese = $("japanese-answers").checked;
-  const answerText = useJapanese ? word.answerJa : word.answer;
-  explanation.textContent = `${word.word}（${word.reading}） — ${answerText}. ${word.explanation}`;
-  const examples = document.createElement("span");
-  examples.className = "example";
-  examples.textContent = `例：${word.examples[0]}`;
-  feedback.append(strong, explanation, examples);
-  $("check-button").hidden = true;
-  $("next-button").hidden = false;
-  $("skip-button").hidden = true;
-  updateSession();
-  saveProgress();
-}
-
-function updateSession() {
-  const accuracy = state.sessionAnswered ? Math.round(state.sessionCorrect / state.sessionAnswered * 100) : 0;
-  $("session-correct").textContent = state.sessionCorrect;
-  $("session-answered").textContent = state.sessionAnswered;
-  $("session-accuracy").textContent = `${accuracy}%`;
-  $("accuracy-bar").style.width = `${accuracy}%`;
-  $("progress-note").textContent = state.sessionAnswered ? `${state.sessionCorrect} solved out of ${state.sessionAnswered} attempted.` : "Every question is another clue.";
-}
-
-function renderMistakes() {
-  const container = $("mistake-list");
-  container.innerHTML = "";
-  const words = progress.mistakes.map(id => state.words.find(word => word.id === id)).filter(Boolean).slice(0, 5);
-  if (!words.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "No mistakes yet. Keep investigating!";
-    container.appendChild(empty);
-    return;
-  }
-  words.forEach(word => {
-    const item = document.createElement("div");
-    item.className = "mistake-item";
-    const name = document.createElement("strong");
-    name.textContent = word.word;
-    const level = document.createElement("span");
-    level.textContent = word.level;
-    item.append(name, level);
-    container.appendChild(item);
-  });
-}
-
-function renderFinished() {
-  $("question-counter").textContent = "CASEFILE COMPLETE";
-  $("question-level").textContent = "✓";
-  $("target-word").textContent = "調査完了";
-  $("target-reading").textContent = "ちょうさかんりょう";
-  $("sentence").textContent = "今日も一歩、日本語の世界に近づいた。";
-  $("choices").innerHTML = "";
-  $("feedback").hidden = false;
-  $("feedback").className = "feedback";
-  const accuracy = state.sessionAnswered ? Math.round(state.sessionCorrect / state.sessionAnswered * 100) : 0;
-  $("feedback").innerHTML = `<strong>You've finished this set!</strong><p>You solved ${state.sessionCorrect} out of ${state.sessionAnswered} attempted (${accuracy}%). ${state.sessionMistakes.length ? `${state.sessionMistakes.length} word(s) have been added to your review list.` : "Excellent work — no new mistakes!"}</p>`;
-  $("check-button").hidden = true;
-  $("next-button").hidden = false;
-  $("next-button").textContent = "Start again →";
-  $("skip-button").hidden = true;
-  $("next-button").onclick = () => {
-    $("next-button").onclick = nextQuestion;
-    startSet();
-  };
-}
-
-function nextQuestion() {
-  state.index++;
-  $("next-button").textContent = "Next case →";
-  $("next-button").onclick = nextQuestion;
-  renderQuestion();
-}
-
-function skipQuestion() {
-  state.index++;
-  renderQuestion();
-}
-
-$("check-button").addEventListener("click", checkAnswer);
-$("next-button").addEventListener("click", nextQuestion);
-$("skip-button").addEventListener("click", skipQuestion);
-$("level-filter").addEventListener("change", startSet);
-$("japanese-answers").addEventListener("change", () => {
-  $("language-label").textContent = $("japanese-answers").checked ? "日本語" : "English";
-  // Keep the current question and selection, but refresh the displayed option text.
-  const selected = state.selected;
-  renderQuestion();
-  if (selected !== null) selectChoice(selected);
-});
-$("review-filter").addEventListener("click", () => {
-  state.reviewOnly = !state.reviewOnly;
-  startSet();
-});
-
-document.addEventListener("keydown", event => {
-  if (["1", "2", "3", "4"].includes(event.key) && !state.checked) {
-    selectChoice(Number(event.key) - 1);
-  }
-  if (event.key === "Enter" && !state.checked && state.selected !== null) checkAnswer();
-  else if (event.key === "Enter" && state.checked) nextQuestion();
-});
-
-async function init() {
-  try {
-    const response = await fetch("data/vocabulary.json");
-    if (!response.ok) throw new Error("Could not load vocabulary data.");
-    state.words = await response.json();
-    $("total-words").textContent = state.words.length;
-    updateHeader();
-    renderMistakes();
-    startSet();
-  } catch (error) {
-    $("target-word").textContent = "Error";
-    $("sentence").textContent = "The vocabulary file could not be loaded. Make sure you are running this site through a local web server or GitHub Pages.";
-    console.error(error);
-  }
-}
+function saveProgress() { localStorage.setItem(storageKey, JSON.stringify(progress)); updateHeader(); renderMistakes(); renderDailyStatus(); }
+function updateHeader() { $("header-streak").textContent = progress.dailyStreak || 0; $("daily-streak").textContent = progress.dailyStreak || 0; $("header-correct").textContent = progress.correct || 0; $("review-count").textContent = progress.mistakes.length; }
+function getDailyWord() { if (!state.words.length) return null; const d = new Date(); const dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); return state.words[((dayNumber % state.words.length) + state.words.length) % state.words.length]; }
+function renderDailyStatus() { const attempted = progress.lastDailyDate === todayKey(); $("daily-status").textContent = attempted ? "✓ Attempted today" : "Not attempted today"; $("daily-button").textContent = attempted ? "Play today's case again →" : "Investigate today's case →"; $("daily-description").textContent = attempted ? "Today's case is complete. Come back tomorrow for a new one." : "A fresh case every day. Attempt it to build your daily streak."; $("streak-note").textContent = progress.dailyStreak ? `Your current run is ${progress.dailyStreak} day${progress.dailyStreak===1?"":"s"}. Don't miss tomorrow!` : "Attempt today's case to start your streak."; }
+function markDailyAttempt() { const today = todayKey(); if (progress.lastDailyDate === today) return; progress.dailyStreak = progress.lastDailyDate === yesterdayKey() ? (progress.dailyStreak || 0) + 1 : 1; progress.lastDailyDate = today; }
+function regularWords() { let words = state.words.slice(); if (state.reviewOnly) { const missed = new Set(progress.mistakes); words = words.filter(w => missed.has(w.id)); } return words; }
+function resetSessionStats() { state.sessionAnswered=0; state.sessionCorrect=0; state.sessionMistakes=[]; $("session-correct").textContent="0"; $("session-answered").textContent="0"; $("session-accuracy").textContent="—"; $("accuracy-bar").style.width="0%"; }
+function startSet() { state.mode="regular"; state.pool=regularWords(); state.index=0; resetSessionStats(); $("review-filter").setAttribute("aria-pressed",String(state.reviewOnly)); $("review-filter").classList.toggle("active",state.reviewOnly); renderQuestion(); }
+function startDailyCase() { const word=getDailyWord(); if (!word) return; state.mode="daily"; state.pool=[word]; state.index=0; resetSessionStats(); renderQuestion(); }
+function renderQuestion() { const word=state.pool[state.index]; if (!word) return renderFinished(); state.selected=null; state.checked=false; $("feedback").hidden=true; $("check-button").hidden=false; $("check-button").disabled=true; $("next-button").hidden=true; $("skip-button").hidden=state.mode==="daily"; $("next-button").onclick=nextQuestion; $("next-button").textContent=state.mode==="daily"?"Back to casefile →":"Next case →"; $("question-counter").textContent=state.mode==="daily"?"TODAY'S CASE":`CASE ${String(state.index+1).padStart(2,"0")}`; $("question-mode").textContent=state.mode==="daily"?"DAILY CASE":"CASEFILE"; $("question-number").textContent=state.mode==="daily"?"1 / 1":`${String(state.index+1).padStart(2,"0")} / ${String(state.pool.length).padStart(2,"0")}`; $("target-word").textContent=word.word; $("target-reading").textContent=word.reading; $("sentence").textContent=word.sentence; renderChoices(); }
+function renderChoices() { const word=state.pool[state.index]; const japanese=$("japanese-answers").checked; const choices=japanese?word.choicesJa:word.choices; $("choices").innerHTML=""; choices.forEach((choice,i)=>{ const b=document.createElement("button"); b.type="button"; b.className="choice"; b.dataset.index=i; const key=document.createElement("span"); key.className="choice-key"; key.textContent=i+1; const label=document.createElement("span"); label.textContent=choice; b.append(key,label); b.addEventListener("click",()=>selectChoice(i)); if(state.checked){ b.disabled=true; const correctIndex=word.choices.indexOf(word.answer); if(i===correctIndex)b.classList.add("correct"); else if(i===state.selected)b.classList.add("incorrect"); } else if(i===state.selected)b.classList.add("selected"); $("choices").appendChild(b); }); }
+function selectChoice(i) { if(state.checked||i<0||i>3)return; state.selected=i; renderChoices(); $("check-button").disabled=false; }
+function checkAnswer() { if(state.selected===null||state.checked)return; const word=state.pool[state.index]; const correctIndex=word.choices.indexOf(word.answer); const isCorrect=state.selected===correctIndex; state.checked=true; state.sessionAnswered++; if(isCorrect){state.sessionCorrect++;progress.correct++;progress.mistakes=progress.mistakes.filter(id=>id!==word.id);}else{if(!progress.mistakes.includes(word.id))progress.mistakes.push(word.id);if(!state.sessionMistakes.includes(word.id))state.sessionMistakes.push(word.id);} if(state.mode==="daily")markDailyAttempt(); renderChoices(); const feedback=$("feedback"); feedback.hidden=false; feedback.className=`feedback${isCorrect?"":" wrong"}`; feedback.innerHTML=""; const title=document.createElement("strong"); title.textContent=isCorrect?"✓ Case solved!":"Not quite — here's the clue."; const explanation=document.createElement("p"); const japanese=$("japanese-answers").checked; const answerText=japanese?word.answerJa:word.answer; explanation.textContent=`${word.word}（${word.reading}） — ${answerText}. ${word.explanation}`; const example=document.createElement("span"); example.className="example"; example.textContent=`例：${word.examples[0]}`; feedback.append(title,explanation,example); $("check-button").hidden=true; $("next-button").hidden=false; $("skip-button").hidden=true; updateSession(); saveProgress(); }
+function updateSession(){const a=state.sessionAnswered?Math.round(state.sessionCorrect/state.sessionAnswered*100):0;$("session-correct").textContent=state.sessionCorrect;$("session-answered").textContent=state.sessionAnswered;$("session-accuracy").textContent=`${a}%`;$("accuracy-bar").style.width=`${a}%`;$("progress-note").textContent=`${state.sessionCorrect} solved out of ${state.sessionAnswered} attempted.`;}
+function renderMistakes(){const c=$("mistake-list");c.innerHTML="";const words=progress.mistakes.map(id=>state.words.find(w=>w.id===id)).filter(Boolean).slice(0,5);if(!words.length){const p=document.createElement("p");p.className="empty-state";p.textContent="No mistakes yet. Keep investigating!";c.append(p);return;}words.forEach(w=>{const item=document.createElement("div");item.className="mistake-item";const name=document.createElement("strong");name.textContent=w.word;const tag=document.createElement("span");tag.textContent=w.reading;item.append(name,tag);c.append(item);});}
+function renderFinished(){ $("question-counter").textContent="CASEFILE COMPLETE";$("question-mode").textContent="✓";$("target-word").textContent="調査完了";$("target-reading").textContent="ちょうさかんりょう";$("sentence").textContent="今日も一歩、日本語の世界に近づいた。";$("choices").innerHTML="";$("feedback").hidden=false;$("feedback").className="feedback";const p=document.createElement("p");p.textContent=`You've finished this set! You solved ${state.sessionCorrect} out of ${state.sessionAnswered} attempted.`;$("feedback").replaceChildren(p);$("check-button").hidden=true;$("skip-button").hidden=true;$("next-button").hidden=false;$("next-button").textContent="Start again →";$("next-button").onclick=startSet;}
+function nextQuestion(){if(state.mode==="daily"){startSet();return;}state.index++;renderQuestion();}
+function skipQuestion(){state.index++;renderQuestion();}
+$("check-button").addEventListener("click",checkAnswer);$("next-button").addEventListener("click",nextQuestion);$("skip-button").addEventListener("click",skipQuestion);$("japanese-answers").addEventListener("change",()=>{$("language-label").textContent=$("japanese-answers").checked?"日本語":"English";renderChoices();});$("review-filter").addEventListener("click",()=>{state.reviewOnly=!state.reviewOnly;startSet();});$("daily-button").addEventListener("click",startDailyCase);
+document.addEventListener("keydown",e=>{if(["1","2","3","4"].includes(e.key)&&!state.checked&&!$("check-button").hidden)selectChoice(Number(e.key)-1);if(e.key==="Enter"&&!state.checked&&state.selected!==null)checkAnswer();else if(e.key==="Enter"&&state.checked)nextQuestion();});
+async function init(){try{const r=await fetch("data/vocabulary.json");if(!r.ok)throw new Error("Could not load vocabulary data.");state.words=await r.json();$("total-words").textContent=state.words.length;updateHeader();renderMistakes();renderDailyStatus();startSet();}catch(e){$("target-word").textContent="Error";$("sentence").textContent="The vocabulary file could not be loaded. Run this site through Live Server or GitHub Pages.";console.error(e);}}
 init();
