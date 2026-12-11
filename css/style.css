@@ -18,7 +18,7 @@ button, select { font:inherit; }
 .stat-chip small { color:var(--muted); font-weight:500; font-size:11px; }
 .stat-icon { color:var(--gold); }
 .intro { display:flex; justify-content:space-between; align-items:center; padding:47px 0 34px; }
-.eyebrow,.micro-label,.card-topline,.question-meta { letter-spacing:1.25px; font-size:10px; font-weight:700; }
+.eyebrow,.micro-label,.card-topline { letter-spacing:1.25px; font-size:10px; font-weight:700; }
 .eyebrow { color:var(--green2); margin:0 0 12px; }
 h1 { font-size:clamp(32px,5vw,48px); letter-spacing:-2px; margin:0; line-height:1.12; font-weight:600; }
 h1 em { color:var(--green2); font-family:Georgia,serif; font-weight:400; }
@@ -55,15 +55,12 @@ select { min-width:142px; border:1px solid var(--line); background:#fff; border-
 .daily-copy p:last-child { margin:4px 0 0; color:var(--muted); font-size:11px; }
 .daily-action { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
 .daily-status { color:var(--muted); font-size:9px; }
-.mode-pill { border-radius:5px; background:#f6ead8; color:#80551e; padding:4px 7px; font-size:9px; }
 .streak-display { display:flex; align-items:baseline; gap:7px; margin:17px 0 0; }
 .streak-display strong { font-size:34px; line-height:1; }
 .streak-display span { color:var(--muted); font-size:11px; }
 #review-filter[aria-pressed="true"] { background:#f6ead8; color:#80551e; }
 .count-pill { display:inline-grid; place-items:center; background:rgba(37,77,59,.1); min-width:19px; height:19px; border-radius:20px; margin-left:5px; }
 .game-layout { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:24px; align-items:start; }
-.question-meta { display:flex; align-items:center; gap:13px; color:var(--muted); margin:0 0 12px 3px; }
-
 .question-card { padding:24px 29px 22px; }
 .card-topline { display:flex; justify-content:space-between; color:#98a198; font-size:9px; }
 .target-word-wrap { text-align:center; padding:29px 0 26px; }
