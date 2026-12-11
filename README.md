@@ -21,7 +21,13 @@ You can also use the Live Server extension in Visual Studio Code.
 5. Wait for the deployment and open the URL GitHub provides.
 
 ## Add vocabulary
-Edit `data/vocabulary.json`. Each entry should include an English and Japanese set of answer choices. The correct answer must exactly match one of the four choices in each language.
+Edit `data/vocabulary.json`, then run:
+
+```bash
+python scripts/build-vocabulary.py
+```
+
+The script updates the generated `data/vocabulary.js` bundle used by the browser. Do not edit the generated JavaScript file directly. Each entry should include an English and Japanese set of answer choices. The correct answer must exactly match one of the four choices in each language.
 
 ```json
 {
